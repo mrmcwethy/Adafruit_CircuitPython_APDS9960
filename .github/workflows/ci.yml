@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.6'
+          cache: pip
+
+      - run: pip install pylint circuitpython-build-tools
+
+      - run: pylint adafruit_apds9960.py
+
+      - run: '([[ ! -d "examples" ]] || pylint --disable=missing-docstring,invalid-name examples/*.py)'
+
+      - run: circuitpython-build-bundles --filename_prefix adafruit-circuitpython-apds9960 --library_location .
+
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: bundles/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
